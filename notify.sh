@@ -9,6 +9,7 @@
 #
 # 支持的应用：
 #   - terminal  : Terminal.app (macOS 自带终端，跳转到发出通知的窗口/标签)
+#   - iterm     : iTerm.app (跳转到发出通知的窗口/标签页)
 #   - vscode    : vscode://file/path      (VS Code)
 #   - cursor    : cursor://file/path      (Cursor)
 #   - windsurf  : windsurf://file/path    (Windsurf)
@@ -26,7 +27,7 @@
 # =============================================================================
 
 # ===================== 用户配置区域 =====================
-IDE_APP="terminal"  # terminal / vscode / cursor / zed 等
+IDE_APP="iterm"      # terminal / iterm / vscode / cursor / zed 等
 SOUND="Tink"        # 修改为你喜欢的声音
 # =======================================================
 
@@ -62,14 +63,27 @@ build_url() {
   esac
 }
 
+# 查找 terminal-notifier
+NOTIFIER=$(command -v terminal-notifier 2>/dev/null)
+[ -z "$NOTIFIER" ] && [ -x /opt/homebrew/bin/terminal-notifier ] && NOTIFIER="/opt/homebrew/bin/terminal-notifier"
+[ -z "$NOTIFIER" ] && [ -x /usr/local/bin/terminal-notifier ] && NOTIFIER="/usr/local/bin/terminal-notifier"
+
 # 构建通知参数
 ARGS=(-title "$TITLE" -message "$MESSAGE" -sound "$SOUND")
 
 if [ "$IDE_APP" = "terminal" ]; then
-    # Terminal.app 模式：使用 -execute 激活对应窗口
+    # Terminal.app 模式：通过 TTY 匹配窗口/标签页并激活
     TTY=$(get_current_tty)
     if [ -n "$TTY" ]; then
         SCRIPT="osascript -e 'tell application \"Terminal\"' -e 'activate' -e 'repeat with w in windows' -e 'repeat with t in tabs of w' -e 'if tty of t is \"$TTY\" then' -e 'set index of w to 1' -e 'set selected of t to true' -e 'return' -e 'end if' -e 'end repeat' -e 'end repeat' -e 'end tell'"
+        ARGS+=(-execute "$SCRIPT")
+    fi
+elif [ "$IDE_APP" = "iterm" ]; then
+    # iTerm 模式：通过 TTY 匹配窗口/标签页/session 并激活
+    # iTerm 结构: application → windows → tabs → sessions（一个 tab 可有多个分屏 session）
+    TTY=$(get_current_tty)
+    if [ -n "$TTY" ]; then
+        SCRIPT="osascript -e 'tell application \"iTerm\"' -e 'activate' -e 'repeat with w in windows' -e 'repeat with t in tabs of w' -e 'repeat with s in sessions of t' -e 'if tty of s is \"$TTY\" then' -e 'select w' -e 'select t' -e 'select s' -e 'return' -e 'end if' -e 'end repeat' -e 'end repeat' -e 'end repeat' -e 'end tell'"
         ARGS+=(-execute "$SCRIPT")
     fi
 elif [ -n "$IDE_APP" ]; then
@@ -79,4 +93,11 @@ elif [ -n "$IDE_APP" ]; then
 fi
 
 # 发送通知
-/opt/homebrew/bin/terminal-notifier "${ARGS[@]}"
+if [ -n "$NOTIFIER" ]; then
+    "$NOTIFIER" "${ARGS[@]}"
+else
+    # 回退到原生 osascript 通知（不支持点击跳转）
+    echo "[notify.sh] terminal-notifier 未安装，使用原生通知（无点击跳转）" >&2
+    echo "[notify.sh] 安装: brew install terminal-notifier" >&2
+    osascript -e "display notification \"$MESSAGE\" with title \"$TITLE\" sound name \"$SOUND\""
+fi

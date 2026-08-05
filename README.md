@@ -5,7 +5,7 @@ macOS 系统通知脚本，当 Claude Code 需要你关注时发送桌面通知�
 ## 功能
 
 - 桌面通知提醒（标题显示 `Claude:<项目名>`）
-- 点击通知跳转到对应应用（IDE 或 Terminal.app）
+- 点击通知跳转到对应应用（Terminal.app / iTerm / IDE）
 - 可自定义通知声音
 - **热更新**：修改脚本后立即生效，无需重启 Claude Code
 
@@ -45,7 +45,7 @@ brew install terminal-notifier jq
 编辑 `notify.sh` 顶部的用户配置区域：
 
 ```bash
-IDE_APP="terminal"  # terminal / vscode / cursor / zed 等
+IDE_APP="iterm"   # terminal / iterm / vscode / cursor / zed 等
 SOUND="Tink"        # 通知声音
 ```
 
@@ -54,6 +54,7 @@ SOUND="Tink"        # 通知声音
 | 应用 | 配置值 | 说明 |
 |-----|--------|------|
 | **Terminal.app** | `terminal` | 跳转到发出通知的终端窗口/标签页 |
+| **iTerm** | `iterm` | 跳转到发出通知的窗口/标签页/分屏 session |
 | VS Code | `vscode` | URL Scheme 跳转 |
 | Cursor | `cursor` | URL Scheme 跳转 |
 | Windsurf | `windsurf` | URL Scheme 跳转 |
@@ -63,7 +64,7 @@ SOUND="Tink"        # 通知声音
 | WebStorm | `webstorm` | URL Scheme 跳转 |
 | PyCharm | `pycharm` | URL Scheme 跳转 |
 
-> Terminal.app 模式通过 TTY 识别窗口，使用 AppleScript 激活对应标签页。
+> Terminal.app / iTerm 模式通过 TTY 识别窗口，使用 AppleScript 激活对应标签页。
 > 设置 `IDE_APP=""` 可禁用点击跳转功能。
 
 ### 可用声音
